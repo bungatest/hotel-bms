@@ -14,14 +14,13 @@ import { OrbitControls } from '@react-three/drei';
 import { OrthographicCamera, Vector3 } from 'three';
 import { EQUIPMENT_CATALOG } from '../../config/equipmentCatalog';
 import type { EquipmentGroup, EquipmentMeta } from '../../types/bms';
-import { HOTEL_FLOORS, type FloorId } from './building/constants';
+import { HOTEL_FLOORS, serviceLevels, type FloorId } from './building/constants';
 import {
   ArchitecturalSky,
   FloorShell,
   HotelExterior,
   HotelFrame,
   TechnicalGrid,
-  serviceLevels,
 } from './building/HotelArchitecture';
 import { EquipmentMesh } from './EquipmentMesh';
 import { EquipmentPopup } from './EquipmentPopup';
@@ -96,13 +95,42 @@ function placeEquipmentUnits(): PlacedUnit[] {
   });
 }
 
+function applyCameraPose(
+  camera: OrthographicCamera,
+  controls: ComponentRef<typeof OrbitControls>,
+  target: Vector3,
+  position: Vector3,
+  zoom: number,
+): void {
+  controls.target.copy(target);
+  camera.position.copy(position);
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+function lerpCameraPose(
+  camera: OrthographicCamera,
+  controls: ComponentRef<typeof OrbitControls>,
+  destination: { target: Vector3; position: Vector3; zoom: number },
+  factor: number,
+): void {
+  controls.target.lerp(destination.target, factor);
+  camera.position.lerp(destination.position, factor);
+  camera.zoom += (destination.zoom - camera.zoom) * factor;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
 function CameraRig({ focus, mode }: { focus: Focus; mode: TwinViewMode }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const { camera, size, invalidate } = useThree();
+  const initializedRef = useRef(false);
   const transition = useRef<{ target: Vector3; position: Vector3; zoom: number } | null>(null);
 
   useEffect(() => {
-    if (!controlsRef.current || !(camera instanceof OrthographicCamera)) return;
+    const controls = controlsRef.current;
+    if (!controls || !(camera instanceof OrthographicCamera)) return;
     const target = new Vector3(...focus.target);
     const exterior = mode === 'exterior';
     const zoom =
@@ -121,32 +149,25 @@ function CameraRig({ focus, mode }: { focus: Focus; mode: TwinViewMode }) {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!camera.userData.initialized || prefersReduced) {
-      camera.userData.initialized = true;
-      controlsRef.current.target.copy(target);
-      camera.position.copy(pose.position);
-      camera.zoom = zoom;
-      camera.updateProjectionMatrix();
-      controlsRef.current.update();
+    if (!initializedRef.current || prefersReduced) {
+      initializedRef.current = true;
+      applyCameraPose(camera, controls, target, pose.position, zoom);
     } else {
       transition.current = pose;
     }
     invalidate();
   }, [camera, focus, invalidate, mode, size.height, size.width]);
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     const destination = transition.current;
-    if (!destination || !controlsRef.current || !(camera instanceof OrthographicCamera)) return;
+    const controls = controlsRef.current;
+    if (!destination || !controls || !(state.camera instanceof OrthographicCamera)) return;
     const done =
-      camera.position.distanceTo(destination.position) < 0.025 &&
-      controlsRef.current.target.distanceTo(destination.target) < 0.025 &&
-      Math.abs(camera.zoom - destination.zoom) < 0.05;
+      state.camera.position.distanceTo(destination.position) < 0.025 &&
+      controls.target.distanceTo(destination.target) < 0.025 &&
+      Math.abs(state.camera.zoom - destination.zoom) < 0.05;
     const factor = done ? 1 : 1 - Math.exp(-delta * 10);
-    controlsRef.current.target.lerp(destination.target, factor);
-    camera.position.lerp(destination.position, factor);
-    camera.zoom += (destination.zoom - camera.zoom) * factor;
-    camera.updateProjectionMatrix();
-    controlsRef.current.update();
+    lerpCameraPose(state.camera, controls, destination, factor);
     if (done) transition.current = null;
     else invalidate();
   });

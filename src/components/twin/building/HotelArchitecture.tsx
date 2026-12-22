@@ -1,13 +1,13 @@
 import { memo, useId } from 'react';
 import { Grid } from '@react-three/drei';
-import { HOTEL_FLOORS, serviceLevels } from './constants';
+import { HOTEL_FLOORS } from './constants';
 import { CoreStructure } from './CoreStructure';
 import { FacadeWalls } from './FacadeWalls';
 import { FloorShell } from './FloorShell';
 import { RoofStructure } from './RoofStructure';
 import { SiteGround } from './SiteGround';
 
-export { CoreStructure as HotelFrame, FloorShell, serviceLevels };
+export { CoreStructure as HotelFrame, FloorShell };
 
 export const HotelExterior = memo(function HotelExterior() {
   return (

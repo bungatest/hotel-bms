@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
 import type { Group } from 'three';
 import { EQUIPMENT_STATUS_STYLES } from '../../config/statusStyles';
@@ -120,14 +120,13 @@ export const EquipmentMesh = memo(function EquipmentMesh({
   const status = useBmsStore(
     (state) => state.equipment[meta.id]?.status ?? 'offline',
   );
-  const { gl } = useThree();
   const rotorRef = useRef<Group | null>(null);
 
   useEffect(
     () => () => {
-      gl.domElement.style.cursor = '';
+      document.body.style.cursor = '';
     },
-    [gl],
+    [],
   );
 
   useFrame((_state, delta) => {
@@ -309,13 +308,13 @@ export const EquipmentMesh = memo(function EquipmentMesh({
         }}
         onPointerOver={(event) => {
           event.stopPropagation();
-          gl.domElement.style.cursor = 'pointer';
+          document.body.style.cursor = 'pointer';
           if (event.pointerType !== 'touch' && !event.buttons) {
             onHover(meta.id, true);
           }
         }}
         onPointerOut={() => {
-          gl.domElement.style.cursor = '';
+          document.body.style.cursor = '';
           onHover(meta.id, false);
         }}
       >

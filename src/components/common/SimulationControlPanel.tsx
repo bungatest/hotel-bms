@@ -133,11 +133,14 @@ export function SimulationControlPanel() {
           </span>
           <select
             value={selectedScenario}
-            onChange={(event) =>
-              handleScenarioChange(
-                event.target.value as Exclude<FaultScenario, 'none'>,
-              )
-            }
+            onChange={(event) => {
+              const matched = FAULT_SCENARIOS.find(
+                (item) => item.id === event.target.value,
+              );
+              if (matched) {
+                handleScenarioChange(matched.id);
+              }
+            }}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[12px] text-[#111827] outline-none transition focus:border-[#F26A0F]"
           >
             {FAULT_SCENARIOS.map((scenario) => (
