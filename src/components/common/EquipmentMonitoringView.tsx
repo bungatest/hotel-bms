@@ -4,6 +4,7 @@ import { EQUIPMENT_CATALOG } from '../../config/equipmentCatalog';
 import { useBmsStore } from '../../store/useBmsStore';
 import type { EquipmentGroup } from '../../types/bms';
 import { TimeSeriesChart } from '../charts/TimeSeriesChart';
+import { TwinScene } from '../twin/TwinScene';
 import { PumpFaultControls } from './PumpFaultControls';
 import { StatusBadge } from './StatusBadge';
 
@@ -31,7 +32,13 @@ export function EquipmentMonitoringView({
   const equipmentMap = useBmsStore((state) => state.equipment);
 
   const items = useMemo(
-    () => EQUIPMENT_CATALOG.filter((item) => item.group === group),
+    () =>
+      EQUIPMENT_CATALOG.filter(
+        (item) =>
+          item.group === group ||
+          // Generator standby is also monitored in Utilities using the same store record.
+          (group === 'utilities' && item.id === 'gen-01'),
+      ),
     [group],
   );
 
@@ -77,7 +84,7 @@ export function EquipmentMonitoringView({
         )}
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((meta) => {
           const item = equipmentMap[meta.id];
           if (!item) {
@@ -218,6 +225,28 @@ export function EquipmentMonitoringView({
           </div>
         </section>
       )}
+
+      <section className="space-y-2">
+        <div className="px-1">
+          <h3 className="text-[14px] font-medium text-[#111827]">
+            Sinkronisasi 3D Digital Twin
+          </h3>
+          <p className="text-[12px] text-[#475569]">
+            Memilih kartu di atas menyorot objek 3D, dan mengklik objek 3D memilih
+            kartu yang sama (via <code>?equipment=&lt;id&gt;</code>).
+          </p>
+        </div>
+        <TwinScene
+          heightClass="h-[460px]"
+          groupFilter={group}
+          selectedEquipmentId={selectedId}
+          onSelectEquipment={(id) => {
+            if (items.some((item) => item.id === id)) {
+              setSearchParams({ equipment: id });
+            }
+          }}
+        />
+      </section>
     </div>
   );
 }

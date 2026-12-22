@@ -1,6 +1,47 @@
 # Hotel Energy & Utilities Monitoring System (BMS)
 
-Aplikasi frontend IoT SCADA & 3D Digital Twin berbasis simulasi (tanpa backend) menggunakan React, TypeScript strict, Vite, Tailwind CSS, React Router, Zustand, Apache ECharts, dan React Three Fiber + drei.
+Aplikasi **IoT SCADA & 3D Digital Twin** berbasis web (simulasi lokal tanpa backend) untuk **JJT Automation**, dibangun menggunakan React 19, TypeScript (`strict`), Vite, Tailwind CSS v4, React Router, Zustand, Apache ECharts, dan React Three Fiber (`@react-three/drei`).
+
+## Arsitektur Sistem
+
+```mermaid
+flowchart LR
+    subgraph Engine["Simulation Layer (Single Source of Truth)"]
+        SE["simulationEngine.ts<br/>(1 global setInterval, 3s)"]
+        PS["pumpSimulator.ts<br/>(Random Walk + 6 Fault Scenarios)"]
+        TE["thresholdEvaluator.ts<br/>(Thresholds & Hysteresis)"]
+        ST["useBmsStore.ts<br/>(Zustand + Ring Buffer 60 pts)"]
+    end
+
+    subgraph UI["Presentation Layer"]
+        DASH["DashboardPage (/)<br/>KPI + ECharts + 3D Hero"]
+        ENG["EnergyPage (/energy)<br/>Interactive SLD + Comparison"]
+        UTIL["UtilitiesPage (/utilities)<br/>Chiller, Pump, Tank, CT, HVAC"]
+        HIST["HistoryPage (/history)<br/>Daily/Monthly + Export JSON"]
+        ALM["AlarmsPage (/alarms)<br/>4 Severities + Ack/Clear"]
+        TWIN["TwinPage (/twin)<br/>3D Digital Twin (3 Modes)"]
+    end
+
+    SE --> PS --> TE --> ST
+    ST --> DASH
+    ST --> ENG
+    ST --> UTIL
+    ST --> HIST
+    ST --> ALM
+    ST --> TWIN
+```
+
+## Fitur Utama
+
+1. **Main SCADA Dashboard (`/`)**: Total Energy (kWh), Real-Time Power Demand (kW), Voltage (V), Current (A), Power Factor, energi harian/bulanan, status seluruh equipment, active alarms, grafik ECharts dinamis, serta **3D Hotel Cutaway** interaktif.
+2. **Electrical Monitoring (`/energy`)**: Monitoring MDP, SDP, Power Meter, Generator Set, dan Solar PV lengkap dengan **Single Line Diagram (SLD) interaktif** & animasi aliran daya, serta grafik perbandingan daya (kW).
+3. **Utilities Monitoring (`/utilities`)**: Monitoring Chiller 01, Pump 01, Pump 02, Water Tank, Cooling Tower, Generator Set (standby), dan HVAC System yang tersinkronisasi dua arah dengan 3D Digital Twin (`?equipment=<id>`).
+4. **Historical Data (`/history`)**: Filter periode waktu (`15m`, `1h`, `24h`, `7d`, `30d`), grafik konsumsi energi harian & bulanan, perbandingan performa equipment, dan tombol **Export Dataset (JSON)** (`hotel-bms-mock-dataset.json`).
+5. **Alarms (`/alarms`)**: Daftar alarm aktif & riwayat dengan 4 severity (`Critical`, `Major`, `Minor`, `Warning`), timestamp, link langsung ke equipment, serta aksi **Acknowledge** dan **Clear**.
+6. **3D Digital Twin (`/twin`)**: Model hotel orthographic 4 area (`B1`, `GF`, `L4`, `RF`) dengan 3 mode tampilan (**Eksterior**, **Interior Cutaway**, **Kerangka Struktur**), `OrbitControls` (zoom/rotate/pan), pemilihan lantai/area, popup telemetri Radial Gauge dengan garis leader `TelemetryAnchor`, perubahan warna real-time sesuai status (`Normal`, `Warning`, `Critical`, `Offline`), serta penanganan `webglcontextlost` & `ErrorBoundary`.
+7. **Simulation Control Panel & 6 Fault Scenarios**:
+   - Kontrol global: **Start / Pause**, **Speed (`1x`, `2x`, `4x`)**, **Reset Simulation**.
+   - 6 skenario wajib: *High Energy Consumption*, *Chiller High Temperature*, *Water Pump Failure*, *Low Water Tank Level*, *Abnormal Electrical Current*, dan *Equipment Offline*.
 
 ## Cara Menjalankan
 
@@ -9,55 +50,69 @@ npm install
 npm run dev
 ```
 
-Perintah verifikasi:
+## Perintah Verifikasi & Testing
 
 ```bash
-npm run build
+# Lint & Build (TypeScript strict + Vite)
 npm run lint
+npm run build
+
+# Unit Test (Vitest)
+npm test
+
+# End-to-End Test (Playwright Chromium Headless)
+npx playwright test --project=chromium
 ```
 
 ## Struktur Folder
 
 ```text
 src/
-├── main.tsx                    # Entry point React + RouterProvider
-├── index.css                   # Import Tailwind CSS
 ├── app/
-│   ├── router.tsx              # Route: /, /energy, /utilities, /history, /alarms, /twin
-│   └── AppLayout.tsx           # Navigasi, kontrol Start/Pause, Speed, Reset Sim, badge alarm
-├── types/
-│   └── bms.ts                  # Kontrak TypeScript strict (Equipment, PumpTelemetry, Alarm)
-├── config/
-│   ├── equipmentCatalog.ts     # Registry metadata equipment (tahap awal: pump-01)
-│   └── statusStyles.ts         # Warna status (normal, warning, critical, offline) & severity alarm
-├── simulation/
-│   ├── pumpSimulator.ts        # Generator telemetry & aturan fault Pump-01
-│   └── simulationEngine.ts     # Scheduler tunggal global (1 timer aktif) + cleanup
-├── store/
-│   └── useBmsStore.ts          # Zustand Single Source of Truth (ring buffer maks. 60 titik)
+│   ├── router.tsx              # Route: /, /energy, /utilities, /history, /alarms, /twin, * (404)
+│   └── AppLayout.tsx           # Header glassmorphism, navigasi pill, kontrol simulasi global
 ├── components/
 │   ├── charts/
-│   │   └── TimeSeriesChart.tsx # Wrapper Apache ECharts (modular import, ResizeObserver, dispose)
-│   ├── twin/
-│   │   ├── TwinScene.tsx       # Canvas 3D, lighting, OrbitControls, Grid
-│   │   └── EquipmentMesh.tsx   # Primitive mesh 3D (subscribe hanya ke status equipment)
-│   └── common/
-│       ├── StatusBadge.tsx     # Badge status equipment & severity alarm
-│       └── PumpFaultControls.tsx # Kontrol Inject Failure & Reset Fault
-└── pages/
-    ├── DashboardPage.tsx       # KPI numeric, grafik real-time, kontrol fault Pump-01
-    ├── TwinPage.tsx            # Tampilan 3D Digital Twin & legenda status
-    ├── AlarmsPage.tsx          # Daftar alarm aktif/cleared & acknowledge
-    └── PlaceholderPage.tsx     # Placeholder untuk /energy, /utilities, /history
+│   │   ├── TimeSeriesChart.tsx # Wrapper Apache ECharts Line Chart (ResizeObserver + dispose)
+│   │   └── BarChart.tsx        # Wrapper Apache ECharts Bar Chart (daily/monthly/comparison)
+│   ├── common/
+│   │   ├── ActiveAlarmsPanel.tsx
+│   │   ├── ElectricalSldDiagram.tsx # SLD interaktif dengan animasi aliran energi
+│   │   ├── EquipmentMonitoringView.tsx
+│   │   ├── ErrorBoundary.tsx
+│   │   ├── PumpFaultControls.tsx
+│   │   ├── SimulationControlPanel.tsx
+│   │   └── StatusBadge.tsx
+│   └── twin/
+│       ├── TwinScene.tsx       # Orthographic CameraRig, 3 modes, webglcontextlost handler
+│       ├── EquipmentMesh.tsx   # Model 3D industrial (subscribe hanya ke status)
+│       ├── EquipmentPopup.tsx  # Telemetri popup + Radial Gauge
+│       ├── TelemetryAnchor.tsx # Leader line SVG dari objek 3D ke dock
+│       └── building/           # ArchitecturalSky, FloorShell, FacadeWalls, RoofStructure, dll.
+├── config/
+│   ├── equipmentCatalog.ts     # Registry 11 equipment + koordinat 3D
+│   ├── mockDataset.ts          # Dataset harian/bulanan & utilitas ekspor JSON
+│   ├── simulationThresholds.ts # Ambang batas, hysteresis, & definisi 6 skenario
+│   └── statusStyles.ts         # Warna status & severity alarm
+├── pages/
+│   ├── DashboardPage.tsx
+│   ├── EnergyPage.tsx
+│   ├── UtilitiesPage.tsx
+│   ├── HistoryPage.tsx
+│   ├── AlarmsPage.tsx
+│   ├── TwinPage.tsx
+│   └── NotFoundPage.tsx
+├── simulation/
+│   ├── pumpSimulator.ts        # Generator telemetry & 6 skenario fault
+│   ├── simulationEngine.ts     # Scheduler tunggal global (3 detik)
+│   ├── thresholdEvaluator.ts   # Evaluasi threshold, hysteresis, & rekonsiliasi alarm
+│   └── __tests__/              # Unit tests Vitest
+├── store/
+│   └── useBmsStore.ts          # Zustand Single Source of Truth (ring buffer 60 pts)
+└── types/
+    └── bms.ts                  # Kontrak TypeScript strict tanpa `any`
 ```
 
-## Keputusan Teknis
+## Kesiapan Deploy Tanpa Backend
 
-- **3D Engine — React Three Fiber + `@react-three/drei`**: dipilih untuk mempercepat pembuatan primitive geometry, pencahayaan, `OrbitControls`, serta auto-dispose resource saat unmount. `EquipmentMesh` hanya berlangganan field `status` milik equipment-nya agar perubahan angka telemetry tanpa perubahan status tidak memicu re-render mesh.
-- **Chart — Apache ECharts**: digunakan langsung melalui modul tree-shaken (`echarts/core`) di dalam satu wrapper tipis `<TimeSeriesChart />` berbasis Canvas renderer dengan `ResizeObserver` dan `dispose()` saat unmount. Riwayat titik data dibatasi 60 sampel (`MAX_HISTORY_POINTS`).
-- **State Management — Zustand**: berfungsi sebagai Single Source of Truth dengan boilerplate minimal, selektor atomik untuk membatasi re-render, dan akses `getState()`/`subscribe()` di luar React untuk `simulationEngine` serta `useFrame` di 3D Twin.
-- **Simulation Engine**: berjalan di luar `<Canvas>` di level `AppLayout` dengan **maksimal satu timer `setInterval` aktif**. Mendukung `isRunning` (Start/Pause), `speedMultiplier` (`0.5x`, `1x`, `2x`, `4x`), dan `resetSimulation()`.
-
-## Alasan Teknis Pemilihan Stack
-
-Arsitektur frontend ini mengombinasikan **React Three Fiber + drei**, **Apache ECharts**, dan **Zustand** karena memberikan keseimbangan praktis antara kecepatan pengembangan dan disiplin performa untuk simulasi real-time berbasis browser. Zustand menjadi satu *Single Source of Truth* yang memungkinkan `simulationEngine` berjalan di luar `<Canvas>` dengan satu timer global serta mendukung selektor atomik sehingga `EquipmentMesh` hanya berlangganan perubahan `status` dan bukan seluruh objek telemetry. Apache ECharts (diimpor secara modular via `echarts/core` dengan Canvas renderer) digunakan dalam wrapper reusable `<TimeSeriesChart />` dengan batas riwayat 60 titik, `ResizeObserver`, dan `dispose()` saat unmount untuk menjaga siklus hidup grafik tetap bersih. React Three Fiber + drei menyederhanakan deklarasi primitive geometry 3D, `OrbitControls`, dan cleanup resource WebGL tanpa menulis jembatan imperatif Three.js secara manual. Seluruh kode ditulis dalam mode TypeScript `strict` (termasuk `noUncheckedIndexedAccess`), tanpa `any`, dan diverifikasi terhadap `npm run build` serta `npm run lint`.
+Proyek ini adalah aplikasi frontend statis murni hasil `npm run build` (`dist/`). Seluruh data simulasi, threshold, dan alarm berjalan di sisi klien (in-memory Zustand store) dan siap di-deploy ke platform statis mana pun (Vercel, Netlify, Cloudflare Pages, atau GitHub Pages) dengan SPA fallback ke `index.html`.

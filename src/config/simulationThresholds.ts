@@ -12,6 +12,7 @@ export const SIMULATION_THRESHOLDS = {
     powerMeterDemandLimitKw: 460,
     mdpCurrentRatingA: 650,
     sdpCurrentRatingA: 260,
+    waterTankCapacityM3: 120,
     pumpNominalFlowLpm: { min: 400, max: 500 },
     pumpNominalPressureBar: { min: 3.0, max: 5.0 },
     pumpNominalFreqHz: { min: 35, max: 50 },

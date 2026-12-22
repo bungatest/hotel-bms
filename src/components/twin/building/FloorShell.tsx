@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Edges, Html } from '@react-three/drei';
+import { Edges } from '@react-three/drei';
 import type { HotelFloorDefinition, Vec } from './constants';
 
 function Block({
@@ -175,26 +175,6 @@ export const FloorShell = memo(function FloorShell({
           <Block size={[0.13, 1.75, 0.13]} at={[-6.12, 1, -0.26]} {...solid()} />
           <Block size={[0.13, 1.75, 0.13]} at={[-0.78, 1, -0.26]} {...solid()} />
         </>
-      )}
-
-      {!secondary && (
-        <Html
-          position={[-7.85, 0.02, 3.45]}
-          center
-          zIndexRange={[4, 2]}
-          occlude={false}
-          style={{ pointerEvents: 'none' }}
-        >
-          <span
-            className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold shadow-sm ${
-              active
-                ? 'border-[#F26A0F] bg-[#F26A0F] text-white'
-                : 'border-slate-300/90 bg-white/90 text-slate-700'
-            }`}
-          >
-            {floor.code}
-          </span>
-        </Html>
       )}
     </group>
   );

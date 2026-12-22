@@ -14,6 +14,11 @@ import {
   MAX_HISTORY_POINTS,
   PUMP_01_ID,
 } from '../config/equipmentCatalog';
+import {
+  DAILY_ENERGY_MOCK,
+  MONTHLY_ENERGY_MOCK,
+} from '../config/mockDataset';
+import { SIMULATION_THRESHOLDS } from '../config/simulationThresholds';
 import { useBmsStore } from '../store/useBmsStore';
 
 function formatTime(timestamp: number): string {
@@ -75,6 +80,35 @@ export function DashboardPage() {
   const loadPct = Math.min(100, Math.round(((mdp?.latest.primaryValue ?? 0) / 500) * 100));
   const pvPct = Math.min(100, Math.round(((pv?.latest.primaryValue ?? 0) / 100) * 100));
   const tankPct = Math.min(100, Math.round(tank?.latest.primaryValue ?? 0));
+
+  const mdpKw = mdp?.latest.raw.power ?? 0;
+  const mdpVoltage = mdp?.latest.raw.voltageV ?? 398;
+  const mdpCurrentA = Math.round(
+    ((mdp?.latest.raw.currentPct ?? 0) / 100) *
+      SIMULATION_THRESHOLDS.ratings.mdpCurrentRatingA,
+  );
+  const mdpPf = mdp?.latest.raw.powerFactor ?? 0.94;
+  const dailyEnergyKwh = useMemo(
+    () =>
+      Math.round(
+        DAILY_ENERGY_MOCK.reduce((acc, row) => acc + row.energyKwh, 0) +
+          mdpKw * 0.8,
+      ),
+    [mdpKw],
+  );
+  const monthlyEnergyKwh = useMemo(
+    () => MONTHLY_ENERGY_MOCK.reduce((acc, row) => acc + row.energyKwh, 0),
+    [],
+  );
+
+  const energyTrendData = useMemo(() => {
+    const history = mdp?.history ?? [];
+    return {
+      labels: history.map((sample) => formatTime(sample.timestamp)),
+      demandKw: history.map((sample) => sample.raw.power ?? 0),
+      currentPct: history.map((sample) => sample.raw.currentPct ?? 0),
+    };
+  }, [mdp?.history]);
 
   return (
     <div className="space-y-3">
@@ -294,9 +328,92 @@ export function DashboardPage() {
         </aside>
       </section>
 
-      {/* Bottom floating cards: Trend + Energy/Utilities Balance */}
+      {/* KPI Strip: Total Energy, Real-Time Demand, Voltage, Current, PF, Daily/Monthly */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Total Energy (Hari)</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#111827]">
+            {dailyEnergyKwh.toLocaleString('id-ID')}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">kWh</span>
+          </p>
+        </div>
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Real-Time Demand</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#F26A0F]">
+            {mdpKw.toFixed(1)}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">kW</span>
+          </p>
+        </div>
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Voltage (L-L)</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#111827]">
+            {mdpVoltage.toFixed(1)}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">V</span>
+          </p>
+        </div>
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Current (MDP)</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#111827]">
+            {mdpCurrentA}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">A</span>
+          </p>
+        </div>
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Power Factor</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#111827]">
+            {mdpPf.toFixed(2)}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">PF</span>
+          </p>
+        </div>
+        <div className="glass-card p-3.5">
+          <p className="text-[11px] font-medium text-[#475569]">Energi Bulanan</p>
+          <p className="mt-1 font-mono text-[20px] font-medium leading-tight text-[#111827]">
+            {(monthlyEnergyKwh / 1000).toFixed(0)}
+            <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">MWh</span>
+          </p>
+        </div>
+      </section>
+
+      {/* Bottom floating cards: Energy Trend + Pump-01 Trend + Balance */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <div className="glass-card p-4 sm:p-5 lg:col-span-8">
+        <div className="glass-card p-4 sm:p-5 lg:col-span-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[14px] font-medium text-[#111827]">
+                Tren Konsumsi Energi (MDP)
+              </h3>
+              <p className="text-[12px] font-normal text-[#475569]">
+                Power Demand (kW) &amp; Current (%)
+              </p>
+            </div>
+            <CardArrowLink to="/energy" label="Buka Electrical Monitoring" />
+          </div>
+
+          <TimeSeriesChart
+            heightClass="h-56"
+            labels={energyTrendData.labels}
+            yAxisName="kW"
+            secondaryYAxisName="%"
+            series={[
+              {
+                name: 'Power Demand',
+                unit: 'kW',
+                color: '#F26A0F',
+                data: energyTrendData.demandKw,
+                yAxisIndex: 0,
+              },
+              {
+                name: 'Current Load',
+                unit: '%',
+                color: '#2563eb',
+                data: energyTrendData.currentPct,
+                yAxisIndex: 1,
+              },
+            ]}
+          />
+        </div>
+
+        <div className="glass-card p-4 sm:p-5 lg:col-span-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-[14px] font-medium text-[#111827]">

@@ -19,15 +19,14 @@ import {
   ArchitecturalSky,
   FloorShell,
   HotelExterior,
-  HotelFrame,
   TechnicalGrid,
 } from './building/HotelArchitecture';
 import { EquipmentMesh } from './EquipmentMesh';
-import { EquipmentPopup } from './EquipmentPopup';
+import { EquipmentTelemetryModal } from './EquipmentTelemetryModal';
 import { TelemetryAnchor, type TelemetryAnchorRefs } from './TelemetryAnchor';
 
 export type TwinGroupFilter = 'all' | EquipmentGroup;
-export type TwinViewMode = 'exterior' | 'interior' | 'frame';
+export type TwinViewMode = 'exterior' | 'interior';
 type FloorChoice = FloorId | 'all';
 type V3 = [number, number, number];
 type Focus = { target: V3; scale: number };
@@ -35,7 +34,6 @@ type Focus = { target: V3; scale: number };
 const OVERVIEW: Record<TwinViewMode, Focus> = {
   exterior: { target: [0, 9.6, 0.1], scale: 1 },
   interior: { target: [0, 7.6, 0.15], scale: 1 },
-  frame: { target: [0, 8.1, 0], scale: 1 },
 };
 
 const EXTERIOR_DIRECTION = new Vector3(18, 6.2, 30);
@@ -45,7 +43,6 @@ const INSIDE_SCALE_X = 0.69;
 const VIEW_MODES: readonly { id: TwinViewMode; label: string; caption: string }[] = [
   { id: 'exterior', label: 'Eksterior', caption: 'FASAD UTUH' },
   { id: 'interior', label: 'Interior', caption: 'POTONGAN GEDUNG' },
-  { id: 'frame', label: 'Kerangka', caption: 'STRUKTUR GEDUNG' },
 ];
 
 const FLOOR_MAP: Readonly<Record<FloorId, (typeof HOTEL_FLOORS)[number]>> = {
@@ -65,6 +62,7 @@ const EQUIPMENT_PLACEMENT: Readonly<Record<string, { floorId: FloorId; x: number
   'mdp-01': { floorId: 'basement', x: -4.45, z: -1.1 },
   'sdp-01': { floorId: 'basement', x: -2.6, z: -1.1 },
   'pump-01': { floorId: 'basement', x: -3.2, z: 1.75 },
+  'pump-02': { floorId: 'basement', x: -0.95, z: 1.75 },
   'chiller-01': { floorId: 'basement', x: 2.25, z: 1.45 },
   'gen-01': { floorId: 'basement', x: 3.45, z: -1.15 },
   'pm-01': { floorId: 'ground', x: 3.4, z: -0.9 },
@@ -260,7 +258,7 @@ const SceneCanvas = memo(function SceneCanvas({
     <SceneBoundary>
       <Canvas
         orthographic
-        shadows
+        shadows="percentage"
         camera={CAMERA_PROPS}
         dpr={[1, 1.75]}
         onPointerMissed={onClose}
@@ -298,56 +296,47 @@ const SceneCanvas = memo(function SceneCanvas({
         ) : (
           <>
             <TechnicalGrid />
-            {mode === 'frame' ? (
-              <>
-                <ambientLight intensity={0.85} />
-                <HotelFrame floor={floor} />
-              </>
-            ) : (
-              <>
-                <ambientLight intensity={0.95} color="#f8fafc" />
-                <directionalLight intensity={1.65} position={[-8, 20, 11]} color="#ffffff" />
-                <directionalLight intensity={0.58} position={[8, 4, -8]} color="#94a3b8" />
-                <group scale={[INSIDE_SCALE_X, 1, 1]}>
-                  {serviceLevels.map((y) => (
-                    <FloorShell
-                      key={y}
-                      floor={FLOOR_MAP.rooms}
-                      y={y}
-                      secondary
-                      active={floor === 'rooms'}
-                      dim={floor !== 'all' && floor !== 'rooms'}
+            <ambientLight intensity={0.95} color="#f8fafc" />
+            <directionalLight intensity={1.65} position={[-8, 20, 11]} color="#ffffff" />
+            <directionalLight intensity={0.58} position={[8, 4, -8]} color="#94a3b8" />
+            <group scale={[INSIDE_SCALE_X, 1, 1]}>
+              {serviceLevels.map((y) => (
+                <FloorShell
+                  key={y}
+                  floor={FLOOR_MAP.rooms}
+                  y={y}
+                  secondary
+                  active={floor === 'rooms'}
+                  dim={floor !== 'all' && floor !== 'rooms'}
+                />
+              ))}
+              {HOTEL_FLOORS.map((row) => (
+                <FloorShell
+                  key={row.id}
+                  floor={row}
+                  active={floor === row.id}
+                  dim={floor !== 'all' && row.id !== floor}
+                />
+              ))}
+              {units
+                .filter((unit) => floor === 'all' || unit.floorId === floor)
+                .map((unit) => {
+                  const matchesGroup =
+                    activeGroup === 'all' || unit.meta.group === activeGroup;
+                  return (
+                    <EquipmentMesh
+                      key={unit.meta.id}
+                      meta={unit.meta}
+                      position={unit.at}
+                      isHighlighted={activeGroup !== 'all' && matchesGroup}
+                      isDimmed={!matchesGroup}
+                      isSelected={activeUnit?.meta.id === unit.meta.id}
+                      onSelect={onSelect}
+                      onHover={onHover}
                     />
-                  ))}
-                  {HOTEL_FLOORS.map((row) => (
-                    <FloorShell
-                      key={row.id}
-                      floor={row}
-                      active={floor === row.id}
-                      dim={floor !== 'all' && row.id !== floor}
-                    />
-                  ))}
-                  {units
-                    .filter((unit) => floor === 'all' || unit.floorId === floor)
-                    .map((unit) => {
-                      const matchesGroup =
-                        activeGroup === 'all' || unit.meta.group === activeGroup;
-                      return (
-                        <EquipmentMesh
-                          key={unit.meta.id}
-                          meta={unit.meta}
-                          position={unit.at}
-                          isHighlighted={activeGroup !== 'all' && matchesGroup}
-                          isDimmed={!matchesGroup}
-                          isSelected={activeUnit?.meta.id === unit.meta.id}
-                          onSelect={onSelect}
-                          onHover={onHover}
-                        />
-                      );
-                    })}
-                </group>
-              </>
-            )}
+                  );
+                })}
+            </group>
           </>
         )}
 
@@ -373,6 +362,8 @@ interface TwinSceneProps {
   readonly groupFilter?: TwinGroupFilter;
   readonly onGroupFilterChange?: (group: TwinGroupFilter) => void;
   readonly variant?: 'embedded' | 'full';
+  readonly selectedEquipmentId?: string | null;
+  readonly onSelectEquipment?: (equipmentId: string) => void;
 }
 
 export function TwinScene({
@@ -380,11 +371,13 @@ export function TwinScene({
   groupFilter,
   onGroupFilterChange,
   variant = 'embedded',
+  selectedEquipmentId,
+  onSelectEquipment,
 }: TwinSceneProps) {
   const [internalGroup, setInternalGroup] = useState<TwinGroupFilter>('all');
   const [mode, setMode] = useState<TwinViewMode>(variant === 'full' ? 'exterior' : 'interior');
   const [floor, setFloor] = useState<FloorChoice>('all');
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(selectedEquipmentId ?? null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus>(
     variant === 'full' ? OVERVIEW.exterior : OVERVIEW.interior,
@@ -394,9 +387,12 @@ export function TwinScene({
   const activeGroup = groupFilter ?? internalGroup;
   const setActiveGroup = onGroupFilterChange ?? setInternalGroup;
 
+  const effectivePinnedId =
+    selectedEquipmentId !== undefined ? selectedEquipmentId : pinnedId;
+
   const activeUnit = units.find(
     (unit) =>
-      unit.meta.id === (pinnedId ?? previewId) &&
+      unit.meta.id === (effectivePinnedId ?? previewId) &&
       (floor === 'all' || unit.floorId === floor),
   );
 
@@ -424,8 +420,9 @@ export function TwinScene({
       cancelHover();
       setPreviewId(null);
       setPinnedId(id);
+      onSelectEquipment?.(id);
     },
-    [cancelHover],
+    [cancelHover, onSelectEquipment],
   );
 
   const handleHover = useCallback(
@@ -455,7 +452,7 @@ export function TwinScene({
     const row = HOTEL_FLOORS.find((item) => item.id === next);
     if (row && view !== 'exterior') {
       return {
-        target: [0, row.y + (view === 'frame' ? 1.15 : 0.65), 0.2],
+        target: [0, row.y + 0.65, 0.2],
         scale: 1.65,
       };
     }
@@ -582,7 +579,7 @@ export function TwinScene({
           MODEL 3D / {VIEW_MODES.find((item) => item.id === mode)?.caption}
         </div>
 
-        {/* Floating floor selector rail (interior & frame modes) */}
+        {/* Floating floor selector rail (interior mode) */}
         {!isExterior && (
           <nav
             aria-label="Pilih lantai"
@@ -682,9 +679,10 @@ export function TwinScene({
               onPointerLeave={() => {
                 if (!pinnedId) handleHover(activeUnit.meta.id, false);
               }}
-              className="absolute bottom-3 left-3 right-3 z-30 max-h-[calc(100%-24px)] overflow-y-auto md:bottom-auto md:left-auto md:right-3 md:top-[var(--telemetry-top,14px)] md:w-[292px]"
+              className="absolute bottom-3 left-3 right-3 z-30 max-h-[calc(100%-24px)] overflow-y-auto md:bottom-auto md:left-auto md:right-3 md:top-[var(--telemetry-top,14px)] md:w-[300px]"
             >
-              <EquipmentPopup
+              <EquipmentTelemetryModal
+                key={activeUnit.meta.id}
                 equipmentId={activeUnit.meta.id}
                 onClose={closePopup}
               />
@@ -710,9 +708,7 @@ export function TwinScene({
         <span>
           {mode === 'exterior'
             ? 'Fasad tertutup. Pilih Interior untuk melihat equipment.'
-            : mode === 'frame'
-              ? 'Struktur terbuka: kolom, balok, dan pelat lantai.'
-              : 'Klik atau arahkan kursor ke equipment untuk telemetri.'}
+            : 'Klik atau arahkan kursor ke equipment untuk telemetri.'}
         </span>
         <span className="hidden font-mono text-[10px] text-slate-500 sm:inline">
           Drag: putar &middot; Scroll: zoom &middot; Klik kanan: geser

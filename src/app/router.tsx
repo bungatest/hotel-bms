@@ -3,8 +3,8 @@ import { AppLayout } from './AppLayout';
 import { AlarmsPage } from '../pages/AlarmsPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { EnergyPage } from '../pages/EnergyPage';
+import { HistoryPage } from '../pages/HistoryPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
-import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { TwinPage } from '../pages/TwinPage';
 import { UtilitiesPage } from '../pages/UtilitiesPage';
 
@@ -27,12 +27,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'history',
-        element: (
-          <PlaceholderPage
-            title="Historical Trends"
-            description="Analisis riwayat multi-equipment dan filter rentang waktu akan ditambahkan pada tahap berikutnya."
-          />
-        ),
+        element: <HistoryPage />,
       },
       {
         path: 'alarms',

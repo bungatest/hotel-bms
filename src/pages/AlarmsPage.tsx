@@ -14,6 +14,7 @@ function formatDateTime(timestamp: number): string {
 export function AlarmsPage() {
   const alarms = useBmsStore((state) => state.alarms);
   const acknowledgeAlarm = useBmsStore((state) => state.acknowledgeAlarm);
+  const clearScenario = useBmsStore((state) => state.clearScenario);
   const [filter, setFilter] = useState<AlarmFilter>('all');
 
   const filteredAlarms = useMemo(() => {
@@ -26,10 +27,19 @@ export function AlarmsPage() {
     return alarms;
   }, [alarms, filter]);
 
-  const activeCount = useMemo(
-    () => alarms.filter((alarm) => alarm.clearedAt === null).length,
+  const activeAlarms = useMemo(
+    () => alarms.filter((alarm) => alarm.clearedAt === null),
     [alarms],
   );
+  const activeCount = activeAlarms.length;
+
+  const severityCounts = useMemo(() => {
+    const counts = { critical: 0, major: 0, minor: 0, warning: 0 };
+    for (const alarm of activeAlarms) {
+      counts[alarm.severity] += 1;
+    }
+    return counts;
+  }, [activeAlarms]);
 
   return (
     <div className="space-y-4">
@@ -58,6 +68,41 @@ export function AlarmsPage() {
               {item}
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="glass-card border-red-200/80 p-3.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-red-700">
+            Critical
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-red-900">
+            {severityCounts.critical}
+          </div>
+        </div>
+        <div className="glass-card border-orange-200/80 p-3.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-orange-700">
+            Major
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-orange-900">
+            {severityCounts.major}
+          </div>
+        </div>
+        <div className="glass-card border-yellow-200/80 p-3.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-yellow-700">
+            Minor
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-yellow-900">
+            {severityCounts.minor}
+          </div>
+        </div>
+        <div className="glass-card border-amber-200/80 p-3.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-amber-700">
+            Warning
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-amber-900">
+            {severityCounts.warning}
+          </div>
         </div>
       </section>
 
@@ -110,17 +155,28 @@ export function AlarmsPage() {
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        {alarm.acknowledged ? (
-                          <span className="text-xs text-slate-400">Acknowledged</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => acknowledgeAlarm(alarm.id)}
-                            className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                          >
-                            Acknowledge
-                          </button>
-                        )}
+                        <div className="inline-flex items-center gap-1.5">
+                          {alarm.acknowledged ? (
+                            <span className="text-xs text-slate-400">Ack</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => acknowledgeAlarm(alarm.id)}
+                              className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                              Acknowledge
+                            </button>
+                          )}
+                          {isActive && (
+                            <button
+                              type="button"
+                              onClick={() => clearScenario(alarm.equipmentId)}
+                              className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

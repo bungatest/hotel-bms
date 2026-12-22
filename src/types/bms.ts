@@ -16,6 +16,7 @@ export type EquipmentStatus = 'normal' | 'warning' | 'critical' | 'offline';
 
 export type FaultScenario =
   | 'none'
+  | 'warning'
   | 'high-energy-consumption'
   | 'chiller-high-temperature'
   | 'water-pump-failure'
@@ -60,6 +61,7 @@ export interface EquipmentTelemetryValues {
   readonly flowRateLpm?: number;
   readonly frequencyHz?: number;
   readonly levelPct?: number;
+  readonly volumeM3?: number;
   readonly currentPct?: number;
   readonly demandPct?: number;
   readonly voltageV?: number;

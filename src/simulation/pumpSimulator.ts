@@ -115,43 +115,50 @@ export function buildEquipmentSample(
   switch (meta.type) {
     case 'pump': {
       const isFailed = scenario === 'water-pump-failure';
+      const isWarn = scenario === 'warning';
       const defaultFlow = meta.id === 'pump-02' ? 430 : 455;
       const defaultPressure = meta.id === 'pump-02' ? 3.8 : 4.1;
       const defaultFreq = meta.id === 'pump-02' ? 44 : 46;
 
       const flow = isFailed
         ? randomWalk(prevRaw?.flowRateLpm ?? 0, 0, 2.5, 0, 12, 1, rng)
-        : randomWalk(
-            prevRaw?.flowRateLpm ?? defaultFlow,
-            defaultFlow,
-            10,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalFlowLpm.min,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalFlowLpm.max,
-            1,
-            rng,
-          );
+        : isWarn
+          ? randomWalk(prevRaw?.flowRateLpm ?? 265, 265, 8, 220, 300, 1, rng)
+          : randomWalk(
+              prevRaw?.flowRateLpm ?? defaultFlow,
+              defaultFlow,
+              10,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalFlowLpm.min,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalFlowLpm.max,
+              1,
+              rng,
+            );
       const pressure = isFailed
         ? randomWalk(prevRaw?.pressure ?? 0.2, 0.1, 0.08, 0, 0.4, 2, rng)
-        : randomWalk(
-            prevRaw?.pressure ?? defaultPressure,
-            defaultPressure,
-            0.14,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalPressureBar.min,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalPressureBar.max,
-            2,
-            rng,
-          );
+        : isWarn
+          ? randomWalk(prevRaw?.pressure ?? 2.0, 2.0, 0.08, 1.6, 2.25, 2, rng)
+          : randomWalk(
+              prevRaw?.pressure ?? defaultPressure,
+              defaultPressure,
+              0.14,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalPressureBar.min,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalPressureBar.max,
+              2,
+              rng,
+            );
       const freq = isFailed
         ? 0
-        : randomWalk(
-            prevRaw?.frequencyHz ?? defaultFreq,
-            defaultFreq,
-            1.1,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalFreqHz.min,
-            SIMULATION_THRESHOLDS.ratings.pumpNominalFreqHz.max,
-            1,
-            rng,
-          );
+        : isWarn
+          ? randomWalk(prevRaw?.frequencyHz ?? 26, 26, 0.8, 20, 28.5, 1, rng)
+          : randomWalk(
+              prevRaw?.frequencyHz ?? defaultFreq,
+              defaultFreq,
+              1.1,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalFreqHz.min,
+              SIMULATION_THRESHOLDS.ratings.pumpNominalFreqHz.max,
+              1,
+              rng,
+            );
       const powerKw = isFailed
         ? 0
         : roundTo(clamp(5.2 + (freq / 50) * 9.5 + (flow - 400) * 0.015, 6, 18), 2);
@@ -188,17 +195,20 @@ export function buildEquipmentSample(
 
     case 'chiller': {
       const isHot = scenario === 'chiller-high-temperature';
+      const isWarn = scenario === 'warning';
       const temp = isHot
         ? randomWalk(prevRaw?.temperature ?? 12.6, 12.8, 0.35, 11.4, 15.0, 1, rng)
-        : randomWalk(
-            prevRaw?.temperature ?? 7.0,
-            7.0,
-            0.22,
-            SIMULATION_THRESHOLDS.chillerTemp.normalMin,
-            SIMULATION_THRESHOLDS.chillerTemp.normalMax,
-            1,
-            rng,
-          );
+        : isWarn
+          ? randomWalk(prevRaw?.temperature ?? 9.8, 9.8, 0.2, 9.3, 10.6, 1, rng)
+          : randomWalk(
+              prevRaw?.temperature ?? 7.0,
+              7.0,
+              0.22,
+              SIMULATION_THRESHOLDS.chillerTemp.normalMin,
+              SIMULATION_THRESHOLDS.chillerTemp.normalMax,
+              1,
+              rng,
+            );
       const pressure = randomWalk(prevRaw?.pressure ?? 4.5, isHot ? 5.6 : 4.5, 0.12, 3.6, 6.2, 2, rng);
       const power = randomWalk(prevRaw?.power ?? 85.4, isHot ? 118.0 : 85.4, 2.2, 65, 138, 1, rng);
       const cop = roundTo(clamp(isHot ? 2.1 : 5.2 - (temp - 6.0) * 0.25, 1.4, 5.8), 2);
@@ -221,31 +231,38 @@ export function buildEquipmentSample(
 
     case 'water-tank': {
       const isLow = scenario === 'low-water-tank-level';
+      const isWarn = scenario === 'warning';
       const levelPct = isLow
         ? randomWalk(prevRaw?.levelPct ?? 14.0, 13.0, 0.9, 6, 18.5, 1, rng)
-        : randomWalk(
-            prevRaw?.levelPct ?? 78.0,
-            78.0,
-            1.4,
-            SIMULATION_THRESHOLDS.waterTankLevel.normalMin,
-            SIMULATION_THRESHOLDS.waterTankLevel.normalMax,
-            1,
-            rng,
-          );
-      const inlet = isLow ? 10 : randomWalk(48, 48, 3.5, 25, 70, 1, rng);
+        : isWarn
+          ? randomWalk(prevRaw?.levelPct ?? 33.0, 33.0, 1.0, 25, 38, 1, rng)
+          : randomWalk(
+              prevRaw?.levelPct ?? 78.0,
+              78.0,
+              1.4,
+              SIMULATION_THRESHOLDS.waterTankLevel.normalMin,
+              SIMULATION_THRESHOLDS.waterTankLevel.normalMax,
+              1,
+              rng,
+            );
+      // Volume calculated strictly from level (%) × tank capacity (m³).
+      const volumeM3 = roundTo(
+        (levelPct / 100) * SIMULATION_THRESHOLDS.ratings.waterTankCapacityM3,
+        1,
+      );
       const outlet = randomWalk(44, 44, 3.2, 20, 68, 1, rng);
 
-      rawNoStatus = { levelPct, flowRateLpm: outlet, isOnline: true };
+      rawNoStatus = { levelPct, volumeM3, flowRateLpm: outlet, isOnline: true };
       primaryLabel = 'Water Level';
       primaryValue = levelPct;
       primaryUnit = '%';
-      secondaryLabel = 'Outlet Flow';
-      secondaryValue = outlet;
-      secondaryUnit = 'L/min';
+      secondaryLabel = 'Volume';
+      secondaryValue = volumeM3;
+      secondaryUnit = 'm³';
       metrics = [
         { label: 'Water Level', value: levelPct, unit: '%', decimals: 1 },
-        { label: 'Inlet Flow', value: inlet, unit: 'L/min', decimals: 1 },
-        { label: 'Outlet Flow', value: outlet, unit: 'L/min', decimals: 1 },
+        { label: 'Volume', value: volumeM3, unit: 'm³', decimals: 1 },
+        { label: 'Capacity', value: SIMULATION_THRESHOLDS.ratings.waterTankCapacityM3, unit: 'm³', decimals: 0 },
       ];
       break;
     }
@@ -279,6 +296,9 @@ export function buildEquipmentSample(
         { label: 'Demand Limit', value: demandPct, unit: '%', decimals: 1 },
         { label: 'Current', value: currentPct, unit: '%', decimals: 1 },
         { label: 'Voltage L-L', value: voltageV, unit: 'V', decimals: 1 },
+        { label: 'Frequency', value: 50.0, unit: 'Hz', decimals: 2 },
+        { label: 'Power Factor', value: pf, unit: '', decimals: 2 },
+        { label: 'Energy Today', value: roundTo(power * 11.4, 0), unit: 'kWh', decimals: 0 },
       ];
       break;
     }
@@ -303,6 +323,9 @@ export function buildEquipmentSample(
         { label: 'Current', value: currentPct, unit: '%', decimals: 1 },
         { label: 'Current Load', value: currentA, unit: 'A', decimals: 1 },
         { label: 'Active Power', value: power, unit: 'kW', decimals: 1 },
+        { label: 'Voltage L-L', value: 396.5, unit: 'V', decimals: 1 },
+        { label: 'Frequency', value: 50.0, unit: 'Hz', decimals: 2 },
+        { label: 'Energy Today', value: roundTo(power * 10.2, 0), unit: 'kWh', decimals: 0 },
         { label: 'Panel Temp', value: temp, unit: '°C', decimals: 1 },
       ];
       break;
@@ -336,20 +359,25 @@ export function buildEquipmentSample(
 
     case 'generator': {
       // Standby (0 kW) adalah kondisi NORMAL.
-      const fuelPct = randomWalk(prevRaw?.fuelPct ?? 84, 84, 0.15, 78, 88, 1, rng);
-      const voltageV = randomWalk(prevRaw?.voltageV ?? 26.4, 26.4, 0.1, 25.4, 27.2, 1, rng);
+      const isWarn = scenario === 'warning';
+      const fuelPct = isWarn
+        ? randomWalk(prevRaw?.fuelPct ?? 24, 24, 0.4, 18, 28, 1, rng)
+        : randomWalk(prevRaw?.fuelPct ?? 84, 84, 0.15, 78, 88, 1, rng);
+      const voltageV = randomWalk(prevRaw?.voltageV ?? 398.5, 398.5, 1.2, 390, 405, 1, rng);
+      const frequencyHz = randomWalk(prevRaw?.frequencyHz ?? 50.0, 50.0, 0.05, 49.8, 50.2, 2, rng);
 
-      rawNoStatus = { power: 0, fuelPct, voltageV, isOnline: true };
-      primaryLabel = 'Fuel Level';
-      primaryValue = fuelPct;
-      primaryUnit = '%';
-      secondaryLabel = 'Output';
-      secondaryValue = 0;
-      secondaryUnit = 'kW';
+      rawNoStatus = { power: 0, fuelPct, voltageV, frequencyHz, isOnline: true };
+      primaryLabel = 'Power';
+      primaryValue = 0;
+      primaryUnit = 'kW';
+      secondaryLabel = 'Voltage';
+      secondaryValue = voltageV;
+      secondaryUnit = 'V';
       metrics = [
-        { label: 'Output (Standby)', value: 0, unit: 'kW', decimals: 1 },
+        { label: 'Voltage', value: voltageV, unit: 'V', decimals: 1 },
+        { label: 'Frequency', value: frequencyHz, unit: 'Hz', decimals: 2 },
+        { label: 'Power (Standby)', value: 0, unit: 'kW', decimals: 1 },
         { label: 'Fuel Level', value: fuelPct, unit: '%', decimals: 1 },
-        { label: 'Starter Battery', value: voltageV, unit: 'V', decimals: 1 },
       ];
       break;
     }
@@ -379,7 +407,10 @@ export function buildEquipmentSample(
     }
 
     case 'cooling-tower': {
-      const temp = randomWalk(prevRaw?.temperature ?? 27.6, 27.6, 0.35, 25.0, 30.0, 1, rng);
+      const isWarn = scenario === 'warning';
+      const temp = isWarn
+        ? randomWalk(prevRaw?.temperature ?? 34.8, 34.8, 0.3, 33.4, 37.2, 1, rng)
+        : randomWalk(prevRaw?.temperature ?? 27.6, 27.6, 0.35, 25.0, 30.0, 1, rng);
       const fanPct = randomWalk(prevRaw?.fanPct ?? 72, 72, 2.5, 50, 88, 0, rng);
       const flow = randomWalk(prevRaw?.flowRateLpm ?? 440, 440, 10, 390, 495, 0, rng);
 
@@ -399,7 +430,10 @@ export function buildEquipmentSample(
     }
 
     case 'hvac': {
-      const temp = randomWalk(prevRaw?.temperature ?? 22.3, 22.3, 0.2, 21.0, 24.0, 1, rng);
+      const isWarn = scenario === 'warning';
+      const temp = isWarn
+        ? randomWalk(prevRaw?.temperature ?? 26.4, 26.4, 0.2, 25.8, 27.6, 1, rng)
+        : randomWalk(prevRaw?.temperature ?? 22.3, 22.3, 0.2, 21.0, 24.0, 1, rng);
       const humidityPct = randomWalk(prevRaw?.humidityPct ?? 52, 52, 1.2, 44, 60, 1, rng);
       const airflowCfm = randomWalk(prevRaw?.airflowCfm ?? 1860, 1860, 45, 1600, 2150, 0, rng);
 

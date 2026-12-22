@@ -44,11 +44,19 @@ export function PumpFaultControls({
     <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
+        onClick={() => injectScenario(equipmentId, 'warning')}
+        disabled={activeScenario === 'warning'}
+        className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12px] font-medium text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        Warning
+      </button>
+      <button
+        type="button"
         onClick={() => injectScenario(equipmentId, primaryFault)}
         disabled={activeScenario === primaryFault}
         className="rounded-full border border-red-300 bg-red-600 px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45"
       >
-        Fault {equipmentName}
+        Critical {equipmentName}
       </button>
       <button
         type="button"
