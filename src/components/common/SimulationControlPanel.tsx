@@ -20,7 +20,6 @@ export function SimulationControlPanel() {
   const isRunning = useBmsStore((state) => state.isRunning);
   const speedMultiplier = useBmsStore((state) => state.speedMultiplier);
   const simulatedTimeMs = useBmsStore((state) => state.simulatedTimeMs);
-  const equipmentMap = useBmsStore((state) => state.equipment);
   const toggleRunning = useBmsStore((state) => state.toggleRunning);
   const setSpeedMultiplier = useBmsStore((state) => state.setSpeedMultiplier);
   const resetSimulation = useBmsStore((state) => state.resetSimulation);
@@ -55,8 +54,9 @@ export function SimulationControlPanel() {
     ? selectedEquipmentId
     : (scenarioDef?.defaultEquipmentId ?? eligibleEquipment[0]?.id ?? 'pump-01');
 
-  const activeScenarioForEquipment =
-    equipmentMap[effectiveEquipmentId]?.activeScenario ?? 'none';
+  const activeScenarioForEquipment = useBmsStore(
+    (state) => state.equipment[effectiveEquipmentId]?.activeScenario ?? 'none',
+  );
 
   const handleScenarioChange = (nextScenario: Exclude<FaultScenario, 'none'>) => {
     setSelectedScenario(nextScenario);
