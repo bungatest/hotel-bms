@@ -47,7 +47,7 @@ export function TimeSeriesChart({
   series,
   yAxisName,
   secondaryYAxisName,
-  heightClass = 'h-72',
+  heightClass = 'h-60',
 }: TimeSeriesChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
@@ -84,51 +84,51 @@ export function TimeSeriesChart({
           {
             type: 'value',
             name: yAxisName,
-            nameTextStyle: { color: '#94a3b8', fontSize: 11 },
-            axisLabel: { color: '#94a3b8', fontSize: 11 },
-            splitLine: { lineStyle: { color: '#1e293b' } },
+            nameTextStyle: { color: '#475569', fontSize: 12 },
+            axisLabel: { color: '#475569', fontSize: 12 },
+            splitLine: { lineStyle: { color: '#e2e8f0' } },
           },
           {
             type: 'value',
             name: secondaryYAxisName,
-            nameTextStyle: { color: '#94a3b8', fontSize: 11 },
-            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            nameTextStyle: { color: '#475569', fontSize: 12 },
+            axisLabel: { color: '#475569', fontSize: 12 },
             splitLine: { show: false },
           },
         ]
       : {
           type: 'value',
           name: yAxisName,
-          nameTextStyle: { color: '#94a3b8', fontSize: 11 },
-          axisLabel: { color: '#94a3b8', fontSize: 11 },
-          splitLine: { lineStyle: { color: '#1e293b' } },
+          nameTextStyle: { color: '#475569', fontSize: 12 },
+          axisLabel: { color: '#475569', fontSize: 12 },
+          splitLine: { lineStyle: { color: '#e2e8f0' } },
         };
 
     const option: ChartOption = {
       animation: false,
       backgroundColor: 'transparent',
       grid: {
-        top: 40,
-        right: secondaryYAxisName ? 56 : 20,
+        top: 38,
+        right: secondaryYAxisName ? 56 : 18,
         bottom: 28,
         left: 52,
       },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#0f172a',
-        borderColor: '#334155',
-        textStyle: { color: '#e2e8f0', fontSize: 12 },
+        backgroundColor: 'rgba(255,255,255,0.98)',
+        borderColor: '#cbd5e1',
+        textStyle: { color: '#111827', fontSize: 12 },
       },
       legend: {
-        top: 4,
-        textStyle: { color: '#cbd5e1', fontSize: 12 },
+        top: 0,
+        textStyle: { color: '#334155', fontSize: 12 },
       },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: [...labels],
-        axisLine: { lineStyle: { color: '#334155' } },
-        axisLabel: { color: '#94a3b8', fontSize: 11 },
+        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisLabel: { color: '#475569', fontSize: 12 },
       },
       yAxis,
       series: series.map((item) => ({
@@ -137,7 +137,7 @@ export function TimeSeriesChart({
         smooth: true,
         showSymbol: false,
         yAxisIndex: item.yAxisIndex ?? 0,
-        lineStyle: { width: 2, color: item.color },
+        lineStyle: { width: 2.25, color: item.color },
         itemStyle: { color: item.color },
         data: [...item.data],
       })),

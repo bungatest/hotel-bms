@@ -13,10 +13,10 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${style.badgeClass}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${style.badgeClass}`}
     >
-      <span className={`h-2 w-2 rounded-full ${style.dotClass}`} />
-      {style.label}
+      <span aria-hidden="true">{style.symbol}</span>
+      <span>{style.label}</span>
     </span>
   );
 }
@@ -28,9 +28,10 @@ interface SeverityBadgeProps {
 export function SeverityBadge({ severity }: SeverityBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide ${ALARM_SEVERITY_STYLES[severity]}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-medium capitalize ${ALARM_SEVERITY_STYLES[severity]}`}
     >
-      {severity}
+      <span aria-hidden="true">{severity === 'critical' ? '✕' : '▲'}</span>
+      <span>{severity}</span>
     </span>
   );
 }

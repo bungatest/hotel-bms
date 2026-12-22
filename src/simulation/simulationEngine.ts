@@ -2,13 +2,11 @@ import {
   BASE_TICK_INTERVAL_MS,
   EQUIPMENT_CATALOG,
 } from '../config/equipmentCatalog';
-import { generatePumpSample } from './pumpSimulator';
+import { buildEquipmentSample } from './pumpSimulator';
 import { useBmsStore } from '../store/useBmsStore';
 
 let activeTimerId: number | null = null;
 let unsubscribeStore: (() => void) | null = null;
-let activeSpeedMultiplier: number | null = null;
-let activeIsRunning: boolean | null = null;
 
 function clearActiveTimer(): void {
   if (activeTimerId !== null) {
@@ -19,7 +17,14 @@ function clearActiveTimer(): void {
 
 function runSimulationTick(): void {
   const store = useBmsStore.getState();
-  const now = Date.now();
+  if (!store.isRunning) {
+    return;
+  }
+
+  // Speed 1x / 2x / 4x advances simulated time & smooth random-walk steps per tick.
+  // The timer interval itself stays fixed at 3 seconds.
+  const nextSimulatedTime =
+    store.simulatedTimeMs + BASE_TICK_INTERVAL_MS * store.speedMultiplier;
 
   for (const meta of EQUIPMENT_CATALOG) {
     const equipmentState = store.equipment[meta.id];
@@ -27,34 +32,50 @@ function runSimulationTick(): void {
       continue;
     }
 
-    if (meta.type === 'pump') {
-      const sample = generatePumpSample(equipmentState.faultMode, now);
-      store.applyTelemetryTick(meta.id, sample);
+    let previousSample = equipmentState.latest;
+    let previousStatus = equipmentState.status;
+    let finalResult = buildEquipmentSample(
+      meta,
+      equipmentState.activeScenario,
+      nextSimulatedTime,
+      previousSample,
+      previousStatus,
+    );
+
+    for (let step = 1; step < store.speedMultiplier; step += 1) {
+      const stepTime =
+        store.simulatedTimeMs + BASE_TICK_INTERVAL_MS * (step + 1);
+      finalResult = buildEquipmentSample(
+        meta,
+        equipmentState.activeScenario,
+        stepTime,
+        previousSample,
+        previousStatus,
+      );
+      previousSample = finalResult.sample;
+      previousStatus = finalResult.sample.status;
     }
+
+    store.applyTelemetryTick(
+      meta.id,
+      finalResult.sample,
+      finalResult.conditions,
+      nextSimulatedTime,
+    );
   }
 }
 
 function syncTimerWithStore(): void {
-  const { isRunning, speedMultiplier } = useBmsStore.getState();
-
-  if (
-    activeIsRunning === isRunning &&
-    activeSpeedMultiplier === speedMultiplier
-  ) {
-    return;
-  }
-
-  activeIsRunning = isRunning;
-  activeSpeedMultiplier = speedMultiplier;
-
-  clearActiveTimer();
+  const { isRunning } = useBmsStore.getState();
 
   if (!isRunning) {
+    clearActiveTimer();
     return;
   }
 
-  const intervalMs = Math.max(500, Math.round(BASE_TICK_INTERVAL_MS / speedMultiplier));
-  activeTimerId = window.setInterval(runSimulationTick, intervalMs);
+  if (activeTimerId === null) {
+    activeTimerId = window.setInterval(runSimulationTick, BASE_TICK_INTERVAL_MS);
+  }
 }
 
 export function startSimulationEngine(): () => void {
@@ -71,6 +92,4 @@ export function stopSimulationEngine(): void {
     unsubscribeStore = null;
   }
   clearActiveTimer();
-  activeIsRunning = null;
-  activeSpeedMultiplier = null;
 }

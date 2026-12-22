@@ -1,39 +1,70 @@
 import { useBmsStore } from '../../store/useBmsStore';
+import type { EquipmentType, FaultScenario } from '../../types/bms';
 
 interface PumpFaultControlsProps {
   readonly equipmentId: string;
   readonly equipmentName: string;
 }
 
+function defaultFaultForType(type: EquipmentType | undefined): FaultScenario {
+  switch (type) {
+    case 'chiller':
+      return 'chiller-high-temperature';
+    case 'pump':
+      return 'water-pump-failure';
+    case 'water-tank':
+      return 'low-water-tank-level';
+    case 'mdp':
+    case 'power-meter':
+      return 'high-energy-consumption';
+    case 'sdp':
+      return 'abnormal-electrical-current';
+    default:
+      return 'equipment-offline';
+  }
+}
+
 export function PumpFaultControls({
   equipmentId,
   equipmentName,
 }: PumpFaultControlsProps) {
-  const faultMode = useBmsStore(
-    (state) => state.equipment[equipmentId]?.faultMode ?? 'none',
+  const equipmentType = useBmsStore(
+    (state) => state.equipment[equipmentId]?.meta.type,
   );
-  const injectFault = useBmsStore((state) => state.injectFault);
-  const resetFault = useBmsStore((state) => state.resetFault);
+  const activeScenario = useBmsStore(
+    (state) => state.equipment[equipmentId]?.activeScenario ?? 'none',
+  );
+  const injectScenario = useBmsStore((state) => state.injectScenario);
+  const clearScenario = useBmsStore((state) => state.clearScenario);
 
-  const isFaulted = faultMode !== 'none';
+  const primaryFault = defaultFaultForType(equipmentType);
+  const isFaulted = activeScenario !== 'none';
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        onClick={() => injectFault(equipmentId, 'failure')}
-        disabled={isFaulted}
-        className="rounded-lg border border-red-500/40 bg-red-600/90 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45"
+        onClick={() => injectScenario(equipmentId, primaryFault)}
+        disabled={activeScenario === primaryFault}
+        className="rounded-full border border-red-300 bg-red-600 px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45"
       >
-        Inject {equipmentName} Failure
+        Fault {equipmentName}
       </button>
       <button
         type="button"
-        onClick={() => resetFault(equipmentId)}
-        disabled={!isFaulted}
-        className="rounded-lg border border-emerald-500/40 bg-emerald-600/90 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-45"
+        onClick={() => injectScenario(equipmentId, 'equipment-offline')}
+        disabled={activeScenario === 'equipment-offline'}
+        className="rounded-full border border-slate-300 bg-slate-100 px-3 py-1.5 text-[12px] font-medium text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-45"
       >
-        Reset {equipmentName}
+        Offline
+      </button>
+      <button
+        type="button"
+        onClick={() => clearScenario(equipmentId)}
+        disabled={!isFaulted}
+        className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[12px] font-medium text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        Clear
       </button>
     </div>
   );

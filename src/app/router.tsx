@@ -2,8 +2,10 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './AppLayout';
 import { AlarmsPage } from '../pages/AlarmsPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { EnergyPage } from '../pages/EnergyPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { TwinPage } from '../pages/TwinPage';
+import { UtilitiesPage } from '../pages/UtilitiesPage';
 
 export const router = createBrowserRouter([
   {
@@ -16,21 +18,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'energy',
-        element: (
-          <PlaceholderPage
-            title="Energy Monitoring"
-            description="Monitoring MDP, SDP, dan Generator akan ditambahkan pada tahap berikutnya."
-          />
-        ),
+        element: <EnergyPage />,
       },
       {
         path: 'utilities',
-        element: (
-          <PlaceholderPage
-            title="Utilities Monitoring"
-            description="Monitoring Chiller, Water Tank, Cooling Tower, Pump tambahan, dan HVAC akan ditambahkan pada tahap berikutnya."
-          />
-        ),
+        element: <UtilitiesPage />,
       },
       {
         path: 'history',

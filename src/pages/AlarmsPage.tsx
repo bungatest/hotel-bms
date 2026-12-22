@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { SeverityBadge } from '../components/common/StatusBadge';
 import { useBmsStore } from '../store/useBmsStore';
 
@@ -31,26 +32,27 @@ export function AlarmsPage() {
   );
 
   return (
-    <div className="space-y-5">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+    <div className="space-y-4">
+      <section className="glass-card flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h2 className="text-xl font-semibold text-white">Alarms</h2>
-          <p className="text-sm text-slate-400">
-            Alarm aktif: <span className="font-semibold text-red-400">{activeCount}</span>{' '}
-            &middot; Total riwayat: {alarms.length}
+          <h2 className="text-xl font-bold text-slate-900">Alarms</h2>
+          <p className="text-sm text-slate-500">
+            Alarm aktif:{' '}
+            <span className="font-bold text-red-600">{activeCount}</span> &middot;
+            Total riwayat: {alarms.length}
           </p>
         </div>
 
-        <div className="inline-flex overflow-hidden rounded-lg border border-slate-700 bg-slate-950">
+        <div className="inline-flex overflow-hidden rounded-full border border-slate-200 bg-white/80 p-0.5">
           {(['all', 'active', 'cleared'] as const).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setFilter(item)}
-              className={`px-3 py-1.5 text-xs font-medium capitalize transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
                 filter === item
-                  ? 'bg-sky-600 text-white'
-                  : 'text-slate-300 hover:bg-slate-800'
+                  ? 'bg-orange-500 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {item}
@@ -59,44 +61,50 @@ export function AlarmsPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
+      <section className="glass-card overflow-hidden">
         {filteredAlarms.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-slate-400">
+          <div className="px-6 py-12 text-center text-sm text-slate-500">
             Tidak ada alarm pada filter ini.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-800 text-left text-sm">
-              <thead className="bg-slate-950/60 text-xs uppercase tracking-wide text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+              <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Severity</th>
-                  <th className="px-4 py-3 font-medium">Equipment</th>
-                  <th className="px-4 py-3 font-medium">Message</th>
-                  <th className="px-4 py-3 font-medium">Triggered</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Action</th>
+                  <th className="px-4 py-3 font-semibold">Severity</th>
+                  <th className="px-4 py-3 font-semibold">Equipment</th>
+                  <th className="px-4 py-3 font-semibold">Message</th>
+                  <th className="px-4 py-3 font-semibold">Triggered</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-slate-100">
                 {filteredAlarms.map((alarm) => {
                   const isActive = alarm.clearedAt === null;
+                  const target =
+                    alarm.group === 'electrical'
+                      ? `/energy?equipment=${alarm.equipmentId}`
+                      : `/utilities?equipment=${alarm.equipmentId}`;
                   return (
-                    <tr key={alarm.id} className="hover:bg-slate-800/40">
+                    <tr key={alarm.id} className="hover:bg-orange-50/40">
                       <td className="whitespace-nowrap px-4 py-3">
                         <SeverityBadge severity={alarm.severity} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-white">
-                        {alarm.equipmentName}
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">
+                        <Link to={target} className="hover:text-orange-600 hover:underline">
+                          {alarm.equipmentName}
+                        </Link>
                       </td>
-                      <td className="px-4 py-3 text-slate-300">{alarm.message}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                      <td className="px-4 py-3 text-slate-700">{alarm.message}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
                         {formatDateTime(alarm.triggeredAt)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-xs">
                         {isActive ? (
-                          <span className="font-medium text-red-400">Active</span>
+                          <span className="font-semibold text-red-600">Active</span>
                         ) : (
-                          <span className="text-emerald-400">
+                          <span className="text-emerald-700">
                             Cleared ({formatDateTime(alarm.clearedAt)})
                           </span>
                         )}
@@ -108,7 +116,7 @@ export function AlarmsPage() {
                           <button
                             type="button"
                             onClick={() => acknowledgeAlarm(alarm.id)}
-                            className="rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+                            className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                           >
                             Acknowledge
                           </button>

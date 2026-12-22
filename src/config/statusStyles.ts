@@ -2,41 +2,51 @@ import type { AlarmSeverity, EquipmentStatus } from '../types/bms';
 
 export interface StatusVisualConfig {
   readonly label: string;
+  readonly symbol: string;
   readonly hex: string;
   readonly badgeClass: string;
   readonly dotClass: string;
+  readonly ringClass: string;
 }
 
 export const EQUIPMENT_STATUS_STYLES: Readonly<Record<EquipmentStatus, StatusVisualConfig>> = {
   normal: {
     label: 'Normal',
-    hex: '#22c55e',
-    badgeClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-    dotClass: 'bg-emerald-400',
+    symbol: '✓',
+    hex: '#16a34a',
+    badgeClass: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    dotClass: 'bg-emerald-500',
+    ringClass: 'ring-emerald-400/50',
   },
   warning: {
     label: 'Warning',
-    hex: '#f59e0b',
-    badgeClass: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-    dotClass: 'bg-amber-400',
+    symbol: '▲',
+    hex: '#eab308',
+    badgeClass: 'border-amber-300 bg-amber-50 text-amber-800',
+    dotClass: 'bg-amber-500',
+    ringClass: 'ring-amber-400/60',
   },
   critical: {
     label: 'Critical',
-    hex: '#ef4444',
-    badgeClass: 'border-red-500/40 bg-red-500/15 text-red-300',
-    dotClass: 'bg-red-400',
+    symbol: '✕',
+    hex: '#dc2626',
+    badgeClass: 'border-red-300 bg-red-50 text-red-800',
+    dotClass: 'bg-red-600',
+    ringClass: 'ring-red-400/60',
   },
   offline: {
     label: 'Offline',
+    symbol: '○',
     hex: '#64748b',
-    badgeClass: 'border-slate-500/40 bg-slate-500/15 text-slate-300',
+    badgeClass: 'border-slate-300 bg-slate-100 text-slate-700',
     dotClass: 'bg-slate-400',
+    ringClass: 'ring-slate-300',
   },
 };
 
 export const ALARM_SEVERITY_STYLES: Readonly<Record<AlarmSeverity, string>> = {
-  critical: 'border-red-500/40 bg-red-500/15 text-red-300',
-  major: 'border-orange-500/40 bg-orange-500/15 text-orange-300',
-  minor: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-300',
-  warning: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  critical: 'border-red-300 bg-red-50 text-red-800',
+  major: 'border-orange-300 bg-orange-50 text-orange-800',
+  minor: 'border-yellow-300 bg-yellow-50 text-yellow-800',
+  warning: 'border-amber-300 bg-amber-50 text-amber-800',
 };

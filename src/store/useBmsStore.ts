@@ -5,37 +5,33 @@ import {
   PUMP_01_ID,
 } from '../config/equipmentCatalog';
 import {
-  createInitialPumpHistory,
-  generatePumpSample,
+  buildEquipmentSample,
+  createInitialHistory,
 } from '../simulation/pumpSimulator';
+import {
+  reconcileEquipmentAlarms,
+  type EvaluatedCondition,
+} from '../simulation/thresholdEvaluator';
 import type {
   AlarmEntry,
   EquipmentState,
-  FaultMode,
-  PumpTelemetry,
+  EquipmentTelemetry,
+  FaultScenario,
   SimulationSpeed,
 } from '../types/bms';
 
-function createInitialEquipmentMap(): Record<string, EquipmentState<PumpTelemetry>> {
-  const now = Date.now();
-  const initialMap: Record<string, EquipmentState<PumpTelemetry>> = {};
+function createInitialEquipmentMap(now: number): Record<string, EquipmentState> {
+  const initialMap: Record<string, EquipmentState> = {};
 
   for (const meta of EQUIPMENT_CATALOG) {
-    const history = createInitialPumpHistory(12, now);
-    const fallbackLatest: PumpTelemetry = {
-      timestamp: now,
-      flowRateLpm: 328,
-      pressureBar: 4.1,
-      frequencyHz: 50,
-      powerKw: 11.8,
-      status: 'normal',
-    };
-    const latest = history[history.length - 1] ?? fallbackLatest;
+    const history = createInitialHistory(meta, 12, now);
+    const fallback = buildEquipmentSample(meta, 'none', now).sample;
+    const latest = history[history.length - 1] ?? fallback;
 
     initialMap[meta.id] = {
       meta,
       status: latest.status,
-      faultMode: 'none',
+      activeScenario: 'none',
       latest,
       history,
     };
@@ -45,9 +41,9 @@ function createInitialEquipmentMap(): Record<string, EquipmentState<PumpTelemetr
 }
 
 function appendSample(
-  history: readonly PumpTelemetry[],
-  sample: PumpTelemetry,
-): readonly PumpTelemetry[] {
+  history: readonly EquipmentTelemetry[],
+  sample: EquipmentTelemetry,
+): readonly EquipmentTelemetry[] {
   const next = [...history, sample];
   if (next.length > MAX_HISTORY_POINTS) {
     return next.slice(next.length - MAX_HISTORY_POINTS);
@@ -56,16 +52,22 @@ function appendSample(
 }
 
 export interface BmsStoreState {
-  readonly equipment: Readonly<Record<string, EquipmentState<PumpTelemetry>>>;
+  readonly equipment: Readonly<Record<string, EquipmentState>>;
   readonly alarms: readonly AlarmEntry[];
   readonly isRunning: boolean;
   readonly speedMultiplier: SimulationSpeed;
+  readonly simulatedTimeMs: number;
   readonly lastTickAt: number;
   readonly tickCount: number;
 
-  readonly applyTelemetryTick: (equipmentId: string, sample: PumpTelemetry) => void;
-  readonly injectFault: (equipmentId: string, mode: FaultMode) => void;
-  readonly resetFault: (equipmentId: string) => void;
+  readonly applyTelemetryTick: (
+    equipmentId: string,
+    sample: EquipmentTelemetry,
+    conditions: readonly EvaluatedCondition[],
+    simulatedTimeMs: number,
+  ) => void;
+  readonly injectScenario: (equipmentId: string, scenario: FaultScenario) => void;
+  readonly clearScenario: (equipmentId: string) => void;
   readonly acknowledgeAlarm: (alarmId: string) => void;
   readonly setIsRunning: (isRunning: boolean) => void;
   readonly toggleRunning: () => void;
@@ -75,29 +77,40 @@ export interface BmsStoreState {
 
 let alarmSequence = 1;
 
-function nextAlarmId(equipmentId: string): string {
-  const id = `alarm-${equipmentId}-${alarmSequence}`;
+function nextAlarmId(equipmentId: string, causeKey: string): string {
+  const id = `alarm-${equipmentId}-${causeKey}-${alarmSequence}`;
   alarmSequence += 1;
   return id;
 }
 
-const initialEquipment = createInitialEquipmentMap();
-const initialPumpTimestamp = initialEquipment[PUMP_01_ID]?.latest.timestamp ?? Date.now();
+const initialNow = Date.now();
+const initialEquipment = createInitialEquipmentMap(initialNow);
+const initialPumpTimestamp =
+  initialEquipment[PUMP_01_ID]?.latest.timestamp ?? initialNow;
 
 export const useBmsStore = create<BmsStoreState>((set) => ({
   equipment: initialEquipment,
   alarms: [],
   isRunning: true,
   speedMultiplier: 1,
+  simulatedTimeMs: initialPumpTimestamp,
   lastTickAt: initialPumpTimestamp,
   tickCount: 0,
 
-  applyTelemetryTick: (equipmentId, sample) => {
+  applyTelemetryTick: (equipmentId, sample, conditions, simulatedTimeMs) => {
     set((state) => {
       const current = state.equipment[equipmentId];
       if (!current) {
         return state;
       }
+
+      const alarms = reconcileEquipmentAlarms(
+        state.alarms,
+        current.meta,
+        conditions,
+        simulatedTimeMs,
+        nextAlarmId,
+      );
 
       return {
         equipment: {
@@ -109,87 +122,95 @@ export const useBmsStore = create<BmsStoreState>((set) => ({
             history: appendSample(current.history, sample),
           },
         },
-        lastTickAt: sample.timestamp,
+        alarms,
+        simulatedTimeMs,
+        lastTickAt: simulatedTimeMs,
         tickCount: state.tickCount + 1,
       };
     });
   },
 
-  injectFault: (equipmentId, mode) => {
-    if (mode === 'none') {
-      return;
-    }
-
-    set((state) => {
-      const current = state.equipment[equipmentId];
-      if (!current || current.faultMode === mode) {
-        return state;
-      }
-
-      const now = Date.now();
-      const faultSample = generatePumpSample(mode, now);
-
-      const newAlarm: AlarmEntry = {
-        id: nextAlarmId(equipmentId),
-        equipmentId: current.meta.id,
-        equipmentName: current.meta.name,
-        severity: 'critical',
-        message: `${current.meta.name} Failure: flow & pressure dropped, frequency tripped to 0 Hz.`,
-        triggeredAt: now,
-        clearedAt: null,
-        acknowledged: false,
-      };
-
-      return {
-        equipment: {
-          ...state.equipment,
-          [equipmentId]: {
-            ...current,
-            faultMode: mode,
-            status: faultSample.status,
-            latest: faultSample,
-            history: appendSample(current.history, faultSample),
-          },
-        },
-        alarms: [newAlarm, ...state.alarms],
-        lastTickAt: now,
-      };
-    });
-  },
-
-  resetFault: (equipmentId) => {
+  // Works immediately without waiting for the next 3s tick, including while paused.
+  injectScenario: (equipmentId, scenario) => {
     set((state) => {
       const current = state.equipment[equipmentId];
       if (!current) {
         return state;
       }
 
-      const now = Date.now();
-      const recoveredSample = generatePumpSample('none', now);
+      const timestamp = state.simulatedTimeMs + 1000;
+      const { sample, conditions } = buildEquipmentSample(
+        current.meta,
+        scenario,
+        timestamp,
+        current.latest,
+        current.status,
+      );
 
-      const updatedAlarms = state.alarms.map((alarm) => {
-        if (alarm.equipmentId === equipmentId && alarm.clearedAt === null) {
-          return {
-            ...alarm,
-            clearedAt: now,
-          };
-        }
-        return alarm;
-      });
+      const alarms = reconcileEquipmentAlarms(
+        state.alarms,
+        current.meta,
+        conditions,
+        timestamp,
+        nextAlarmId,
+      );
 
       return {
         equipment: {
           ...state.equipment,
           [equipmentId]: {
             ...current,
-            faultMode: 'none',
-            status: recoveredSample.status,
-            latest: recoveredSample,
-            history: appendSample(current.history, recoveredSample),
+            activeScenario: scenario,
+            status: sample.status,
+            latest: sample,
+            history: appendSample(current.history, sample),
           },
         },
-        alarms: updatedAlarms,
-        lastTickAt: now,
+        alarms,
+        simulatedTimeMs: timestamp,
+        lastTickAt: timestamp,
+      };
+    });
+  },
+
+  clearScenario: (equipmentId) => {
+    set((state) => {
+      const current = state.equipment[equipmentId];
+      if (!current) {
+        return state;
+      }
+
+      const timestamp = state.simulatedTimeMs + 1000;
+      const { sample, conditions } = buildEquipmentSample(
+        current.meta,
+        'none',
+        timestamp,
+        undefined,
+        'normal',
+      );
+
+      const alarms = reconcileEquipmentAlarms(
+        state.alarms,
+        current.meta,
+        conditions,
+        timestamp,
+        nextAlarmId,
+      );
+
+      return {
+        equipment: {
+          ...state.equipment,
+          [equipmentId]: {
+            ...current,
+            activeScenario: 'none',
+            status: sample.status,
+            latest: sample,
+            history: appendSample(current.history, sample),
+          },
+        },
+        alarms,
+        simulatedTimeMs: timestamp,
+        lastTickAt: timestamp,
       };
     });
   },
@@ -216,14 +237,16 @@ export const useBmsStore = create<BmsStoreState>((set) => ({
 
   resetSimulation: () => {
     alarmSequence = 1;
-    const freshEquipment = createInitialEquipmentMap();
-    const freshTimestamp = freshEquipment[PUMP_01_ID]?.latest.timestamp ?? Date.now();
+    const now = Date.now();
+    const freshEquipment = createInitialEquipmentMap(now);
+    const freshTimestamp = freshEquipment[PUMP_01_ID]?.latest.timestamp ?? now;
 
     set({
       equipment: freshEquipment,
       alarms: [],
       isRunning: true,
       speedMultiplier: 1,
+      simulatedTimeMs: freshTimestamp,
       lastTickAt: freshTimestamp,
       tickCount: 0,
     });
