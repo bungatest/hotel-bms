@@ -233,6 +233,29 @@ const SceneCanvas = memo(function SceneCanvas({
   onClose: () => void;
   anchorRefs: TelemetryAnchorRefs;
 }) {
+  const [contextLost, setContextLost] = useState(false);
+
+  if (contextLost) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-amber-300 bg-amber-50/90 p-6 text-center text-[#111827]">
+        <h3 className="text-[16px] font-medium text-amber-900">
+          Koneksi WebGL terputus
+        </h3>
+        <p className="mt-1.5 max-w-sm text-[12px] text-amber-800">
+          Renderer 3D kehilangan konteks WebGL. Klik Muat Ulang untuk mencoba
+          memulihkan tampilan 3D.
+        </p>
+        <button
+          type="button"
+          onClick={() => setContextLost(false)}
+          className="mt-4 rounded-full bg-[#F26A0F] px-4 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#d95d0a]"
+        >
+          Muat Ulang 3D
+        </button>
+      </div>
+    );
+  }
+
   return (
     <SceneBoundary>
       <Canvas
@@ -241,6 +264,15 @@ const SceneCanvas = memo(function SceneCanvas({
         camera={CAMERA_PROPS}
         dpr={[1, 1.75]}
         onPointerMissed={onClose}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', (event) => {
+            event.preventDefault();
+            setContextLost(true);
+          });
+          gl.domElement.addEventListener('webglcontextrestored', () => {
+            setContextLost(false);
+          });
+        }}
         className="h-full w-full"
       >
         {mode === 'exterior' ? (

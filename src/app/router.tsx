@@ -3,6 +3,7 @@ import { AppLayout } from './AppLayout';
 import { AlarmsPage } from '../pages/AlarmsPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { EnergyPage } from '../pages/EnergyPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { TwinPage } from '../pages/TwinPage';
 import { UtilitiesPage } from '../pages/UtilitiesPage';
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
       {
         path: 'twin',
         element: <TwinPage />,
+      },
+      {
+        path: '*',
+        element: <NotFoundPage />,
       },
     ],
   },

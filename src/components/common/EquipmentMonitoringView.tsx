@@ -36,8 +36,11 @@ export function EquipmentMonitoringView({
   );
 
   const requestedId = searchParams.get('equipment');
+  const hasInvalidRequestedId = Boolean(
+    requestedId && !items.some((item) => item.id === requestedId),
+  );
   const selectedId =
-    requestedId && items.some((item) => item.id === requestedId)
+    requestedId && !hasInvalidRequestedId
       ? requestedId
       : (items[0]?.id ?? '');
 
@@ -63,6 +66,15 @@ export function EquipmentMonitoringView({
           {title}
         </h2>
         <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        {hasInvalidRequestedId && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-900"
+          >
+            Equipment dengan ID <code>{requestedId}</code> tidak ditemukan pada
+            kelompok {group}. Menampilkan peralatan pertama sebagai gantinya.
+          </div>
+        )}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
