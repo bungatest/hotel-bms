@@ -91,6 +91,16 @@ export function ActiveAlarmsPanel() {
               </div>
             </li>
           ))}
+          {activeAlarms.length > 4 && (
+            <li className="pt-0.5 text-center">
+              <Link
+                to="/alarms"
+                className="text-[12px] font-medium text-[#c2410c] hover:underline"
+              >
+                +{activeAlarms.length - 4} alarm lainnya &rarr;
+              </Link>
+            </li>
+          )}
         </ul>
       )}
     </section>

@@ -151,7 +151,7 @@ export function HistoryPage() {
                 Historical Telemetry &mdash; {selectedState.meta.name}
               </h3>
               <p className="text-[12px] text-[#475569]">
-                Menampilkan {historySlice.length} sampel terakhir (periode {periodDef.label})
+                Menampilkan {historySlice.length} sampel terakhir (periode {periodDef.label}) &middot; Simulasi berbasis ring buffer maks. 60 sampel
               </p>
             </div>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600">

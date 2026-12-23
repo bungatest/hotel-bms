@@ -80,9 +80,9 @@ export function BarChart({
       animation: false,
       backgroundColor: 'transparent',
       grid: {
-        top: 36,
+        top: 34,
         right: 18,
-        bottom: 30,
+        bottom: series.length > 1 ? 74 : 56,
         left: 52,
       },
       tooltip: {
@@ -93,7 +93,9 @@ export function BarChart({
         textStyle: { color: '#111827', fontSize: 12 },
       },
       legend: {
-        top: 0,
+        bottom: 0,
+        left: 'center',
+        itemGap: 14,
         textStyle: { color: '#334155', fontSize: 12 },
       },
       xAxis: {
@@ -105,7 +107,9 @@ export function BarChart({
       yAxis: {
         type: 'value',
         name: yAxisName,
-        nameTextStyle: { color: '#475569', fontSize: 11 },
+        nameLocation: 'end',
+        nameGap: 12,
+        nameTextStyle: { color: '#475569', fontSize: 11, align: 'left' },
         axisLabel: { color: '#475569', fontSize: 11 },
         splitLine: { lineStyle: { color: '#e2e8f0' } },
       },

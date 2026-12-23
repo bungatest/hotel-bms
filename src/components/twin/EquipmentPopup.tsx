@@ -1,4 +1,1 @@
-export {
-  EquipmentTelemetryModal as EquipmentPopup,
-  useEquipmentState,
-} from './EquipmentTelemetryModal';
+export { EquipmentTelemetryModal as EquipmentPopup } from './EquipmentTelemetryModal';

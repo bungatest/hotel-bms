@@ -4,12 +4,9 @@ import { SIMULATION_THRESHOLDS } from '../../config/simulationThresholds';
 import { EQUIPMENT_STATUS_STYLES } from '../../config/statusStyles';
 import { useBmsStore } from '../../store/useBmsStore';
 import type { EquipmentState, EquipmentType, FaultScenario } from '../../types/bms';
+import { useEquipmentState } from './useEquipmentState';
 
 const CIRCUMFERENCE = 2 * Math.PI * 36;
-
-export function useEquipmentState(id: string): EquipmentState | undefined {
-  return useBmsStore((state) => state.equipment[id]);
-}
 
 function defaultFaultForType(type: EquipmentType): FaultScenario {
   switch (type) {

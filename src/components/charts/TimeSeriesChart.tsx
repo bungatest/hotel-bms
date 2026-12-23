@@ -84,14 +84,18 @@ export function TimeSeriesChart({
           {
             type: 'value',
             name: yAxisName,
-            nameTextStyle: { color: '#475569', fontSize: 12 },
+            nameLocation: 'end',
+            nameGap: 12,
+            nameTextStyle: { color: '#475569', fontSize: 12, align: 'left' },
             axisLabel: { color: '#475569', fontSize: 12 },
             splitLine: { lineStyle: { color: '#e2e8f0' } },
           },
           {
             type: 'value',
             name: secondaryYAxisName,
-            nameTextStyle: { color: '#475569', fontSize: 12 },
+            nameLocation: 'end',
+            nameGap: 12,
+            nameTextStyle: { color: '#475569', fontSize: 12, align: 'right' },
             axisLabel: { color: '#475569', fontSize: 12 },
             splitLine: { show: false },
           },
@@ -99,7 +103,9 @@ export function TimeSeriesChart({
       : {
           type: 'value',
           name: yAxisName,
-          nameTextStyle: { color: '#475569', fontSize: 12 },
+          nameLocation: 'end',
+          nameGap: 12,
+          nameTextStyle: { color: '#475569', fontSize: 12, align: 'left' },
           axisLabel: { color: '#475569', fontSize: 12 },
           splitLine: { lineStyle: { color: '#e2e8f0' } },
         };
@@ -108,10 +114,10 @@ export function TimeSeriesChart({
       animation: false,
       backgroundColor: 'transparent',
       grid: {
-        top: 38,
-        right: secondaryYAxisName ? 56 : 18,
-        bottom: 28,
-        left: 52,
+        top: 34,
+        right: secondaryYAxisName ? 48 : 18,
+        bottom: series.length > 2 ? 78 : 58,
+        left: 48,
       },
       tooltip: {
         trigger: 'axis',
@@ -120,7 +126,9 @@ export function TimeSeriesChart({
         textStyle: { color: '#111827', fontSize: 12 },
       },
       legend: {
-        top: 0,
+        bottom: 0,
+        left: 'center',
+        itemGap: 14,
         textStyle: { color: '#334155', fontSize: 12 },
       },
       xAxis: {

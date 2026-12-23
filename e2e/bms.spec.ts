@@ -15,13 +15,13 @@ test.describe('HotelBMS E2E Compliance & Responsive Suite', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     const routes = [
-      { path: '/', expectedText: /Hotel Energy & Utilities/i },
-      { path: '/energy', expectedText: /Single Line Diagram/i },
-      { path: '/utilities', expectedText: /Utilities System Monitoring/i },
-      { path: '/history', expectedText: /Historical Trends/i },
-      { path: '/alarms', expectedText: /Alarms/i },
-      { path: '/twin', expectedText: /3D Digital Twin/i },
-      { path: '/route-tidak-ditemukan', expectedText: /Halaman Tidak Ditemukan/i },
+      { path: './', expectedText: /Hotel Energy & Utilities/i },
+      { path: 'energy', expectedText: /Single Line Diagram/i },
+      { path: 'utilities', expectedText: /Utilities System Monitoring/i },
+      { path: 'history', expectedText: /Historical Trends/i },
+      { path: 'alarms', expectedText: /Alarms/i },
+      { path: 'twin', expectedText: /3D Digital Twin/i },
+      { path: 'route-tidak-ditemukan', expectedText: /Halaman Tidak Ditemukan/i },
     ];
 
     for (const route of routes) {
@@ -41,7 +41,7 @@ test.describe('HotelBMS E2E Compliance & Responsive Suite', () => {
   test('injects Pump-01 Failure -> verifies Critical alarm across pages -> Acknowledge -> Clear', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByText('Hotel Energy & Utilities')).toBeVisible();
 
     // Inject Pump-01 Failure via Simulation Control Panel
@@ -62,7 +62,7 @@ test.describe('HotelBMS E2E Compliance & Responsive Suite', () => {
     await expect(page.getByText(/Cleared/i).first()).toBeVisible();
 
     // Verify /utilities reflects Pump 01 normal again
-    await page.goto('/utilities?equipment=pump-01');
+    await page.goto('utilities?equipment=pump-01');
     await expect(page.getByText('Pump 01').first()).toBeVisible();
   });
 
@@ -70,7 +70,7 @@ test.describe('HotelBMS E2E Compliance & Responsive Suite', () => {
     page,
   }) => {
     test.setTimeout(90_000);
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByText('Hotel Energy & Utilities')).toBeVisible();
 
     for (const vp of VIEWPORTS) {
